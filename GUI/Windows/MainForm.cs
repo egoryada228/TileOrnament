@@ -14,6 +14,7 @@ namespace TileOrnament
         {
             Text = "Укладка плитки";
             Size = new Size(1200, 800);
+            MinimumSize = new Size(900, 600);
             StartPosition = FormStartPosition.CenterScreen;
             IsMdiContainer = true;
 

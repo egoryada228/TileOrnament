@@ -129,8 +129,13 @@ namespace TileOrnament
         // Копии плиток со сдвигом; группы в копиях получают новые номера
         List<Tile> CloneWithNewGroups(IEnumerable<Tile> source, float dx, float dy)
         {
+            int nextGroupId = doc.NextGroupId();
+            return CloneWithNewGroups(source, dx, dy, ref nextGroupId);
+        }
+
+        List<Tile> CloneWithNewGroups(IEnumerable<Tile> source, float dx, float dy, ref int nextGroupId)
+        {
             var map = new Dictionary<int, int>();   // старый номер группы -> новый
-            int next = doc.NextGroupId();
             var result = new List<Tile>();
             foreach (Tile t in source)
             {
@@ -138,7 +143,7 @@ namespace TileOrnament
                 c.Move(dx, dy);
                 if (t.GroupId != 0)
                 {
-                    if (!map.ContainsKey(t.GroupId)) map[t.GroupId] = next++;
+                    if (!map.ContainsKey(t.GroupId)) map[t.GroupId] = nextGroupId++;
                     c.GroupId = map[t.GroupId];
                 }
                 result.Add(c);
@@ -159,15 +164,30 @@ namespace TileOrnament
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
             List<Tile> original = selected.ToList();
+            var copiesToAdd = new List<Tile>();
+            int nextGroupId = doc.NextGroupId();
             for (int r = 0; r < dlg.Rows; r++)
                 for (int c = 0; c < dlg.Cols; c++)
                 {
                     if (r == 0 && c == 0) continue;   // исходная плитка уже на месте
-                    List<Tile> copies = CloneWithNewGroups(original, c * dlg.StepX, r * dlg.StepY);
-                    if (CanPlaceTiles(copies, doc.RoomShape, doc.RoomWidth, doc.RoomHeight,
-                        doc.RoomCutWidth, doc.RoomCutHeight, doc.RoomCustomPoints))
-                        doc.Tiles.AddRange(copies);
+                    copiesToAdd.AddRange(CloneWithNewGroups(original, c * dlg.StepX, r * dlg.StepY, ref nextGroupId));
                 }
+
+            if (copiesToAdd.Count == 0) return;
+
+            // Проверяем всю сетку целиком. Так операция либо создаёт все копии,
+            // либо не меняет орнамент: частично размноженные ряды не остаются.
+            if (!CanPlaceTiles(copiesToAdd, doc.RoomShape, doc.RoomWidth, doc.RoomHeight,
+                doc.RoomCutWidth, doc.RoomCutHeight, doc.RoomCustomPoints))
+            {
+                MessageBox.Show(this,
+                    "Копии выходят за границу помещения или накладываются на плитки. " +
+                    "Измените количество копий или шаг между ними.",
+                    "Размножить", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            doc.Tiles.AddRange(copiesToAdd);
             Changed();
         }
 

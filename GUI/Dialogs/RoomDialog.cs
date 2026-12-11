@@ -58,7 +58,7 @@ namespace TileOrnament
                 catch (Exception ex) { MessageBox.Show(this, "Проверьте формат вершин: " + ex.Message, "Контур помещения"); return; }
                 if (!RoomGeometry.IsValid(SelectedShape, WidthCm, HeightCm, CutWidthCm, CutHeightCm, verticesNow))
                 {
-                    MessageBox.Show(this, "Проверьте размеры. Для свободного контура задайте от 3 до 20 вершин внутри помещения без самопересечений.", "Контур помещения");
+                    MessageBox.Show(this, "Проверьте размеры: свободный контур должен иметь ширину и высоту не менее 100 см, площадь не менее 5000 см², от 3 до 20 вершин внутри помещения и не иметь самопересечений.", "Контур помещения");
                     return;
                 }
                 DialogResult = DialogResult.OK;

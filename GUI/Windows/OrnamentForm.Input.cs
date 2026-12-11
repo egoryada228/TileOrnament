@@ -55,10 +55,46 @@ namespace TileOrnament
             if (!dragging) return;
             int dx = e.X - lastMouse.X, dy = e.Y - lastMouse.Y;
             if (dx == 0 && dy == 0) return;
-            foreach (Tile t in selected) t.Move(dx, dy);
+            MoveSelectionWithinValidArea(dx, dy);
             lastMouse = e.Location;
             moved = true;
             canvas.Invalidate();
+        }
+
+        void MoveSelectionWithinValidArea(float dx, float dy)
+        {
+            if (selected.Count == 0) return;
+            var start = selected.ToDictionary(t => t, t => new PointF(t.X, t.Y));
+
+            Action<float> setOffset = fraction =>
+            {
+                foreach (var pair in start)
+                {
+                    pair.Key.X = pair.Value.X + dx * fraction;
+                    pair.Key.Y = pair.Value.Y + dy * fraction;
+                }
+            };
+
+            // Сначала пробуем весь шаг мыши. Если он пересекает стену или другую
+            // плитку, ищем последнюю допустимую точку на этом отрезке.
+            setOffset(1);
+            if (CanPlaceSelection()) return;
+            setOffset(0);
+
+            float low = 0, high = 1;
+            for (int i = 0; i < 14; i++)
+            {
+                float middle = (low + high) / 2;
+                setOffset(middle);
+                bool valid = CanPlaceSelection();
+                setOffset(0);
+                if (valid) low = middle;
+                else high = middle;
+            }
+
+            float distance = (float)Math.Sqrt(dx * dx + dy * dy);
+            float safeFraction = distance <= 0.5f ? 0 : Math.Max(0, low - 0.5f / distance);
+            setOffset(safeFraction);
         }
 
         void Canvas_MouseUp(object sender, MouseEventArgs e)

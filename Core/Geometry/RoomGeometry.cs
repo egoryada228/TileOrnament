@@ -37,6 +37,11 @@ namespace TileOrnament
                 if (float.IsNaN(point.X) || float.IsNaN(point.Y) || float.IsInfinity(point.X) || float.IsInfinity(point.Y) ||
                     point.X < 0 || point.Y < 0 || point.X > width || point.Y > height) return false;
 
+            float minX = points.Min(point => point.X), maxX = points.Max(point => point.X);
+            float minY = points.Min(point => point.Y), maxY = points.Max(point => point.Y);
+            // Свободный контур должен иметь минимальные размеры, как и обычное помещение.
+            if (maxX - minX < 100 || maxY - minY < 100) return false;
+
             double area = 0;
             for (int i = 0; i < points.Count; i++)
             {
@@ -44,7 +49,8 @@ namespace TileOrnament
                 if (DistanceSquared(a, b) < 0.0001) return false;
                 area += a.X * b.Y - b.X * a.Y;
             }
-            if (Math.Abs(area) <= 0.01) return false;
+            // area — удвоенная площадь по формуле Гаусса. Минимум 5000 см².
+            if (Math.Abs(area) < 10000) return false;
 
             // Не разрешаем самопересекающийся контур: иначе обрезка плиток будет неоднозначной.
             for (int i = 0; i < points.Count; i++)
